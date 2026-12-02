@@ -1,0 +1,1018 @@
+{
+ "schema_version": "1.5",
+ "title": "Casino and Hotel Detective Case",
+ "purpose": "Structured game data plus assumed probabilistic parameters and simulation rules; no simulation implemented. Items marked assumed are NOT from the game and are meant to be modified or swept.",
+ "changelog_v1_5": [
+  "Fixed 39->32 prerequisite to 'requires 38' (docx wording: 'met Janet Jackson (38)'). 31->42 kept at 'requires 40' (interpretation, docx gives no node number).",
+  "Removed node 14 outgoing edges and the '14->39' conditional edge (node 14 has no follow-up options in the docx per earlier comparison; re-verify against the original).",
+  "Reworded node 15 summary (docx: the woman did not return to the table; the man with her is Redfort).",
+  "start cost set to 0 (was null).",
+  "Node 9 made slightly more informative: E_keycard split into E_keycard (node 9 only, culprit [0.60,0.45,0.55]); node 51 is now neutral. Optional k-discount on node 9 when 51 is visited added but disabled.",
+  "Discovery d fixed at 1 and removed from the Sobol inputs.",
+  "Interpretation q replaced by two classes: hard_evidence = 0.95, circumstantial = 0.75 (assumed). misread_mode reduced to 'ignore'.",
+  "No weapon penalty (kept as in v1.4, by design).",
+  "Replaced brownian/levy/baseline with four strategies: cheapest_first, random_walk, levy_dive_random_child, levy_dive_cheapest_child. Added simulation_rules and validation_checks.",
+  "Sobol plan updated (inputs, ranges, per-strategy analysis, N and replicates)."
+ ],
+ "node_fields": [
+  "cost",
+  "action_and_key_result",
+  "next_node_ids"
+ ],
+ "cost_units": "Original game units; currency unspecified.",
+ "output_schema": {
+  "culprit_labels": [
+   "Janet Jackson",
+   "Robert Redfort",
+   "Other/unknown person"
+  ],
+  "weapon_labels": [
+   "Crucifix/decorated artefact",
+   "Broken champagne bottle",
+   "Other weapon/object",
+   "No weapon/other cause"
+  ],
+  "abstention": "ABSTAIN allowed for culprit and/or weapon.",
+  "optional_confidence": "Probabilities per field should sum to 1.",
+  "normalization": "Map synonyms to listed labels; unlisted answers map to Other categories."
+ },
+ "scoring": {
+  "ground_truth": {
+   "culprit": "Janet Jackson",
+   "weapon": "Crucifix/decorated artefact",
+   "confirmed": true,
+   "status": "Confirmed by user.",
+   "note": "Hidden from the investigator/policy; used only for scoring."
+  },
+  "rules": {
+   "culprit_correct": "1 if culprit matches truth else 0",
+   "weapon_correct": "1 if weapon matches truth else 0",
+   "case_solved": "1 only if both correct",
+   "wrong_accusation": "1 if non-abstaining culprit prediction is wrong",
+   "wrong_weapon_penalty": "None by design (user decision): a wrong weapon is not penalised in the composite score.",
+   "abstention": "Recorded separately; neither solve nor wrong accusation",
+   "budget_spent": "Sum of costs of nodes paid for; revisiting a visited node is free (confirmed by user)",
+   "budget_remaining": "starting_budget minus budget_spent"
+  },
+  "composite_score": {
+   "formula": "reward_culprit*culprit_correct + reward_weapon*weapon_correct - penalty_wrong_accusation*wrong_accusation - cost_weight*budget_spent",
+   "weights": {
+    "reward_culprit": 100,
+    "reward_weapon": 50,
+    "penalty_wrong_accusation": 100,
+    "cost_weight": 1
+   },
+   "status": "assumed; sweep"
+  },
+  "probabilistic_score": "If probabilities are output, also report multiclass Brier score or log loss."
+ },
+ "metrics": [
+  "culprit_correct",
+  "weapon_correct",
+  "case_solved",
+  "wrong_accusation",
+  "abstained",
+  "budget_spent",
+  "budget_remaining",
+  "moves_used"
+ ],
+ "belief_model": {
+  "status": "assumed; all values modifiable",
+  "hypotheses": {
+   "culprit": [
+    "Janet Jackson",
+    "Robert Redfort",
+    "Other/unknown person"
+   ],
+   "weapon": [
+    "Crucifix/decorated artefact",
+    "Broken champagne bottle",
+    "Other weapon/object",
+    "No weapon/other cause"
+   ]
+  },
+  "priors": {
+   "culprit": [
+    0.35,
+    0.25,
+    0.4
+   ],
+   "weapon": [
+    0.2,
+    0.3,
+    0.3,
+    0.2
+   ]
+  },
+  "update_rule": "posterior ~ prior * product over evidence groups of likelihood^(u*k); u=1 if at least one node of the group is visited and understood, else 0; renormalize within each field so probabilities sum to 1",
+  "apply_each_group_once": true,
+  "group_u_rule": "Interpretation is drawn once per node per run, using the q of the node's own class (see parameters.interpretation_probability_q). A group is applied if at least one of its visited nodes was understood. The 'clue_type' label on a group is descriptive only.",
+  "neutral_default": "Nodes not listed in any evidence group are neutral (equal likelihood across hypotheses).",
+  "limitations": "Culprit and weapon updated separately; group 'E_crucifix_prints' feeds both. Test results are fixed (not drawn), so randomness comes only from search path and interpretation draws. A joint culprit-weapon table would be more rigorous.",
+  "evidence_modifiers": {
+   "keycard_system_faulty": {
+    "enabled": false,
+    "applies_to_group": "E_keycard",
+    "when_node_visited": 51,
+    "k_multiplier": 0.5,
+    "status": "optional; off by default"
+   }
+  },
+  "evidence_groups": {
+   "E_close": {
+    "nodes": [
+     10,
+     19,
+     20,
+     29
+    ],
+    "clue_type": "testimonial_or_records",
+    "culprit": [
+     0.8,
+     0.5,
+     0.5
+    ]
+   },
+   "E_attack": {
+    "nodes": [
+     40
+    ],
+    "clue_type": "testimonial",
+    "culprit": [
+     0.6,
+     0.4,
+     0.4
+    ]
+   },
+   "E_alibi_janet": {
+    "nodes": [
+     41,
+     42
+    ],
+    "clue_type": "testimonial",
+    "culprit": [
+     0.5,
+     0.5,
+     0.8
+    ]
+   },
+   "E_redfort_present": {
+    "nodes": [
+     15,
+     31
+    ],
+    "clue_type": "testimonial",
+    "culprit": [
+     0.5,
+     0.6,
+     0.5
+    ]
+   },
+   "E_redfort_unverified": {
+    "nodes": [
+     32,
+     34,
+     35
+    ],
+    "clue_type": "testimonial",
+    "culprit": [
+     0.5,
+     0.7,
+     0.5
+    ]
+   },
+   "E_barmaid": {
+    "nodes": [
+     36
+    ],
+    "clue_type": "testimonial",
+    "culprit": [
+     0.5,
+     0.5,
+     0.6
+    ]
+   },
+   "E_bottle_prints": {
+    "nodes": [
+     54
+    ],
+    "clue_type": "forensic",
+    "culprit": [
+     0.7,
+     0.6,
+     0.6
+    ]
+   },
+   "E_no_db_match": {
+    "nodes": [
+     53,
+     55
+    ],
+    "clue_type": "forensic",
+    "culprit": [
+     0.9,
+     0.9,
+     0.7
+    ]
+   },
+   "E_crucifix_prints": {
+    "nodes": [
+     56
+    ],
+    "clue_type": "forensic",
+    "culprit": [
+     0.8,
+     0.15,
+     0.15
+    ],
+    "weapon": [
+     0.6,
+     0.35,
+     0.35,
+     0.35
+    ]
+   },
+   "E_hoodie": {
+    "nodes": [
+     64
+    ],
+    "clue_type": "forensic",
+    "culprit": [
+     0.45,
+     0.55,
+     0.6
+    ]
+   },
+   "E_contractor": {
+    "nodes": [
+     65
+    ],
+    "clue_type": "testimonial",
+    "culprit": [
+     0.6,
+     0.4,
+     0.4
+    ]
+   },
+   "E_keycard": {
+    "nodes": [
+     9
+    ],
+    "clue_type": "records",
+    "culprit": [
+     0.6,
+     0.45,
+     0.55
+    ],
+    "status": "v1.5: slightly more informative; node 51 now neutral"
+   },
+   "W_bottle_scene": {
+    "nodes": [
+     43
+    ],
+    "clue_type": "scene",
+    "weapon": [
+     0.5,
+     0.9,
+     0.5,
+     0.5
+    ]
+   },
+   "W_blood": {
+    "nodes": [
+     52
+    ],
+    "clue_type": "forensic",
+    "weapon": [
+     0.6,
+     0.8,
+     0.6,
+     0.3
+    ]
+   },
+   "W_crucifix_found": {
+    "nodes": [
+     46
+    ],
+    "clue_type": "scene",
+    "weapon": [
+     0.8,
+     0.15,
+     0.15,
+     0.15
+    ]
+   },
+   "W_pushed": {
+    "nodes": [
+     48
+    ],
+    "clue_type": "forensic",
+    "weapon": [
+     0.6,
+     0.6,
+     0.6,
+     0.9
+    ]
+   },
+   "W_autopsy": {
+    "nodes": [
+     50
+    ],
+    "clue_type": "forensic",
+    "weapon": [
+     0.9,
+     0.05,
+     0.15,
+     0.01
+    ]
+   }
+  }
+ },
+ "parameters": {
+  "status": "assumed unless noted; sweep ranges are suggestions",
+  "starting_budget": {
+   "game_original": 100,
+   "value": 50,
+   "sweep": [
+    20,
+    30,
+    40,
+    50,
+    60,
+    80,
+    100
+   ],
+   "note": "Game's original budget is 100; modeling default is stricter at 50. The full graph costs more than any budget in range, so not every node can be visited."
+  },
+  "evidence_strength_k": {
+   "value": 1.25,
+   "sweep": [
+    0.5,
+    0.75,
+    1.0,
+    1.25,
+    1.5
+   ]
+  },
+  "interpretation_probability_q": {
+   "status": "assumed; user-set defaults",
+   "classes": {
+    "hard_evidence": {
+     "value": 0.95,
+     "applies_to_clue_types": [
+      "forensic_test",
+      "records_or_digital",
+      "scene_search_or_observation"
+     ],
+     "sweep": [
+      0.85,
+      0.9,
+      0.95,
+      1.0
+     ]
+    },
+    "circumstantial": {
+     "value": 0.75,
+     "applies_to_clue_types": [
+      "testimonial_or_alibi"
+     ],
+     "sweep": [
+      0.55,
+      0.65,
+      0.75,
+      0.85
+     ]
+    }
+   },
+   "draw_rule": "One Bernoulli(q) draw per node per run, made the first time the node is visited; not re-drawn on free revisits.",
+   "note": "q is the probability that a clue is interpreted correctly. Failure means the clue is ignored (see misread_mode). Move scene_search_or_observation to the circumstantial class if scene finds should be treated as circumstantial."
+  },
+  "misread_mode": {
+   "value": "ignore",
+   "options": [
+    "ignore"
+   ],
+   "note": "'reverse' was removed because it was undefined."
+  },
+  "discovery_probability_d": {
+   "default": 1.0,
+   "fixed": true,
+   "per_node_overrides": {},
+   "note": "Fixed at 1 by design: visiting a node always yields its clue. Not a Sobol input."
+  },
+  "accusation_threshold": {
+   "culprit": 0.8,
+   "weapon": 0.8,
+   "sweep": [
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    0.95
+   ]
+  },
+  "stopping_rule": "stop when both fields reach threshold, or no affordable unvisited available action remains, or step_cap is reached; abstain on fields below threshold",
+  "backtracking_allowed": true,
+  "revisit_cost": 0,
+  "revisit_cost_status": "confirmed by user"
+ },
+ "simulation_rules": {
+  "status": "confirmed by user unless marked assumed",
+  "start_node": "start",
+  "start_cost": 0,
+  "visited_set": "Includes 'start' at the beginning of every run.",
+  "available_actions": "Union of next_node_ids of all visited nodes, minus visited nodes, filtered by conditional_edges and by remaining budget (cost <= budget_remaining).",
+  "conditional_edges_semantics": "'requires X' means node X must already be visited. 'only if X not visited' means the edge is closed once X is visited. Multiple requirements for the same target node are combined with AND (node 58 needs both 6 and 57).",
+  "backtracking": "Free. Backtrack moves to the previous node on the path stack. Counts as a move toward step_cap.",
+  "graph_distance": "Number of edges between two visited nodes in the undirected graph of visited nodes and traversed edges.",
+  "nearest_unexplored_rule": "Relocate (free) to the visited node with the smallest graph distance from the current node that still has an available unvisited child. Ties broken randomly (assumed).",
+  "step_cap": {
+   "value": 500,
+   "status": "assumed",
+   "note": "Free backtracking could otherwise loop forever. Counts all moves including backtracks and relocations."
+  },
+  "tie_break": {
+   "value": "random",
+   "options": [
+    "random",
+    "lowest_node_id"
+   ],
+   "status": "assumed"
+  },
+  "decision_rule": "For each field: label = argmax of posterior if its probability >= that field's threshold, else ABSTAIN.",
+  "interpretation_draws": "See parameters.interpretation_probability_q.draw_rule and belief_model.group_u_rule.",
+  "ground_truth_access": "Policies and the belief update must not read scoring.ground_truth.",
+  "randomness_sources": [
+   "interpretation draws",
+   "random choices and tie-breaks inside strategies"
+  ],
+  "replicates_note": "Cheapest-first with node-id tie-breaking is fully deterministic when q=1; use random tie-breaking or q<1 for Monte Carlo."
+ },
+ "search_strategy_parameters": {
+  "status": "assumed placeholders",
+  "cheapest_first": {
+   "description": "Baseline. At each step take the cheapest available action across the whole frontier.",
+   "tie_break": "random"
+  },
+  "random_walk": {
+   "description": "Brownian-like. At each step choose uniformly among the available unvisited children of the current node plus 'backtrack'. If there are no available children, backtrack. Backtrack is not offered at 'start'.",
+   "options_per_step": "available_children_of_current_node + backtrack"
+  },
+  "levy_dive_random_child": {
+   "description": "Levy-like dives. Draw a dive length L from a truncated power law, follow one branch for up to L new-node moves choosing a random available child, then take m local random-walk steps, then draw a new L.",
+   "child_rule": "random",
+   "dive_length_distribution": "P(L=l) proportional to l^(-alpha), l in {1..L_max}",
+   "tail_exponent_alpha": {
+    "value": 1.5,
+    "sweep": [
+     1.1,
+     1.5,
+     2.0,
+     2.5
+    ]
+   },
+   "L_max": {
+    "value": 15,
+    "status": "assumed; roughly deeper than the deepest branch"
+   },
+   "local_steps_m": {
+    "value": 1,
+    "status": "assumed"
+   },
+   "dive_length_counts": "Forward moves into new (paid) nodes, counted from the node where the dive starts.",
+   "dead_end_rule": "If the current node has no available unvisited child, the dive ends early and the strategy relocates using simulation_rules.nearest_unexplored_rule."
+  },
+  "levy_dive_cheapest_child": {
+   "description": "Same as levy_dive_random_child but the dive chooses the cheapest available child (ties random).",
+   "child_rule": "cheapest",
+   "parameters": "same as levy_dive_random_child"
+  },
+  "planned_later": [
+   "levy_dive_expensive_child",
+   "poisson_length_dive (L ~ Poisson(lambda))",
+   "depth_first_dive_and_reset",
+   "breadth_first",
+   "greedy_information_per_cost"
+  ]
+ },
+ "global_sensitivity_plan": {
+  "status": "assumed; planned analysis only",
+  "method": "Variance-based (Sobol) first-order and total-effect indices via Saltelli sampling (SALib, calc_second_order=false)",
+  "analysis_unit": "Run the analysis separately for each strategy (strategy is categorical and levy_alpha only applies to Levy strategies).",
+  "uncertain_inputs": {
+   "starting_budget": "U(20,100)",
+   "evidence_strength_k": "U(0.5,1.5)",
+   "q_hard_evidence": "U(0.85,1.0)",
+   "q_circumstantial": "U(0.55,0.85)",
+   "accusation_threshold": "U(0.5,0.95), applied to both culprit and weapon",
+   "levy_alpha": "U(1.1,2.5), Levy strategies only"
+  },
+  "fixed_inputs": {
+   "discovery_probability_d": 1.0,
+   "priors": "defaults",
+   "score_weights": "defaults",
+   "misread_mode": "ignore"
+  },
+  "optional_inputs_later": [
+   "janet_prior",
+   "score_weights"
+  ],
+  "target": "f(theta) = E[output | theta], estimated as the mean over R replicate runs per parameter setting; report bootstrap confidence intervals for the indices.",
+  "sample_size": {
+   "N": 1024,
+   "replicates_R": 50,
+   "status": "assumed; tune after pilot runs"
+  },
+  "base_seed": {
+   "value": 12345,
+   "status": "assumed"
+  },
+  "outputs": [
+   "composite_score",
+   "case_solved",
+   "budget_spent"
+  ],
+  "note": "Indices measure importance, not direction; add one-at-a-time plots for direction. Inner simulation randomness is averaged over replicates or handled via seeds."
+ },
+ "validation_checks": {
+  "status": "hand-calculated from this file; verify in code",
+  "reference_route_cost": {
+   "route_to_cost_29": [
+    3,
+    5,
+    10,
+    38,
+    40,
+    41,
+    43,
+    45,
+    46,
+    56
+   ],
+   "expected_cost_after_route": 29,
+   "extra_nodes": [
+    57,
+    50
+   ],
+   "expected_cost_after_extra": 40
+  },
+  "reference_beliefs_with_q_1_and_k_1": {
+   "after_cost_29": {
+    "janet": 0.834,
+    "crucifix": 0.637
+   },
+   "after_cost_40": {
+    "crucifix": 0.957
+   }
+  },
+  "known_properties": [
+   "With k=1 and q=1 the highest reachable culprit posterior is about 0.94 (needs the most supportive groups and none of the contradicting ones), so a threshold of 0.95 should always lead to culprit abstention.",
+   "The total cost of all nodes is about 145 (hand sum), above the original budget of 100."
+  ]
+ },
+ "clue_type_by_node": {
+  "forensic_test": [
+   48,
+   49,
+   50,
+   51,
+   52,
+   53,
+   54,
+   55,
+   56,
+   59,
+   60,
+   61,
+   64,
+   67
+  ],
+  "testimonial_or_alibi": [
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   18,
+   19,
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   40,
+   41,
+   42,
+   65
+  ],
+  "records_or_digital": [
+   6,
+   9,
+   20,
+   21,
+   29,
+   38,
+   39,
+   62,
+   63,
+   66
+  ],
+  "scene_search_or_observation": [
+   3,
+   4,
+   43,
+   45,
+   46,
+   47,
+   57,
+   58
+  ],
+  "navigation_or_choice": [
+   "start",
+   5,
+   17
+  ]
+ },
+ "clue_type_note": "First-pass information-source labels, not reliability rankings. Used to map each node to a q class (hard_evidence or circumstantial).",
+ "conditional_edges": {
+  "6->58": "requires 57",
+  "15->39": "only if 31 not visited",
+  "31->42": "requires 40",
+  "39->32": "requires 38",
+  "40->54": "requires 43",
+  "40->56": "requires 46",
+  "41->39": "only if 31 not visited",
+  "57->58": "requires 6"
+ },
+ "nodes": {
+  "start": [
+   0,
+   "Initial: body below hotel roof, ~6 pm",
+   [
+    3,
+    17,
+    57
+   ]
+  ],
+  "3": [
+   1,
+   "Hotel: roof is suite",
+   [
+    43,
+    6,
+    4,
+    5,
+    62
+   ]
+  ],
+  "4": [
+   1,
+   "No other roof access",
+   []
+  ],
+  "5": [
+   3,
+   "Witnesses: 2 receptionists, 3 maids",
+   [
+    16,
+    10,
+    11,
+    12,
+    13
+   ]
+  ],
+  "6": [
+   1,
+   "Baringer registered in suite; passport found",
+   [
+    29,
+    58
+   ]
+  ],
+  "9": [
+   2,
+   "Key-card records: two cards, odd times",
+   [
+    51
+   ]
+  ],
+  "10": [
+   3,
+   "Night receptionist: Bert with Janet",
+   [
+    38
+   ]
+  ],
+  "11": [
+   3,
+   "Maid mentions window contractor",
+   [
+    65
+   ]
+  ],
+  "12": [
+   2,
+   "Maid: suite quiet",
+   []
+  ],
+  "13": [
+   2,
+   "Maid: no clue; maybe politician seen",
+   []
+  ],
+  "14": [
+   2,
+   "First unrecorded-table croupier: little recall",
+   []
+  ],
+  "15": [
+   2,
+   "Second croupier: woman with Redfort did not return to the table",
+   [
+    39,
+    31
+   ]
+  ],
+  "16": [
+   4,
+   "Crime-time receptionist: no observation",
+   []
+  ],
+  "17": [
+   1,
+   "Casino",
+   [
+    18,
+    19
+   ]
+  ],
+  "18": [
+   2,
+   "Croupiers: jackpot won at ~2 am",
+   [
+    20
+   ]
+  ],
+  "19": [
+   3,
+   "Players confirm jackpot; Baringer with girl",
+   []
+  ],
+  "20": [
+   2,
+   "Video: woman embraces Baringer; they leave",
+   [
+    21
+   ]
+  ],
+  "21": [
+   3,
+   "Other videos: two cameras may be down",
+   [
+    14,
+    15,
+    59,
+    60
+   ]
+  ],
+  "29": [
+   5,
+   "Family search: Janet was girlfriend",
+   [
+    38
+   ]
+  ],
+  "31": [
+   2,
+   "Redfort confirms meeting Janet previous night",
+   [
+    38,
+    42,
+    33
+   ]
+  ],
+  "32": [
+   1,
+   "Redfort: met Janet at bar ~5:45 pm",
+   [
+    34,
+    36
+   ]
+  ],
+  "33": [
+   1,
+   "Redfort interview: no clue",
+   []
+  ],
+  "34": [
+   1,
+   "Secretary: schedule; office 45 min away",
+   [
+    35
+   ]
+  ],
+  "35": [
+   1,
+   "Secretary did not see Redfort leave",
+   []
+  ],
+  "36": [
+   2,
+   "Barmaid recalls couple; time uncertain",
+   [
+    37
+   ]
+  ],
+  "37": [
+   1,
+   "Further barmaid interview: no clue",
+   []
+  ],
+  "38": [
+   4,
+   "Search finds Janet",
+   [
+    40
+   ]
+  ],
+  "39": [
+   1,
+   "Look up Redfort",
+   [
+    32
+   ]
+  ],
+  "40": [
+   2,
+   "Janet admits bottle attack; says she left",
+   [
+    41,
+    54,
+    56
+   ]
+  ],
+  "41": [
+   1,
+   "Janet claims alibi with Redfort",
+   [
+    39,
+    42
+   ]
+  ],
+  "42": [
+   1,
+   "Janet: Redfort is old friend",
+   []
+  ],
+  "43": [
+   6,
+   "Suite: broken bottle, bloody towels",
+   [
+    52,
+    53,
+    45
+   ]
+  ],
+  "45": [
+   4,
+   "Suite: watch receipt, key-card lock",
+   [
+    49,
+    9,
+    66,
+    46
+   ]
+  ],
+  "46": [
+   4,
+   "Suite: crucifix hidden in couch",
+   [
+    55,
+    47
+   ]
+  ],
+  "47": [
+   4,
+   "Fourth suite search: no result",
+   []
+  ],
+  "48": [
+   8,
+   "Tests indicate victim was pushed",
+   []
+  ],
+  "49": [
+   6,
+   "Watch: fibres found",
+   [
+    61
+   ]
+  ],
+  "50": [
+   10,
+   "Autopsy: decorated artefact like crucifix",
+   []
+  ],
+  "51": [
+   4,
+   "Key-card system faulty",
+   []
+  ],
+  "52": [
+   3,
+   "Towel blood is victim's",
+   []
+  ],
+  "53": [
+   4,
+   "Bottle prints: no database match",
+   []
+  ],
+  "54": [
+   1,
+   "Bottle prints match Janet",
+   []
+  ],
+  "55": [
+   4,
+   "Crucifix prints: no database match",
+   []
+  ],
+  "56": [
+   1,
+   "Crucifix prints match Janet",
+   []
+  ],
+  "57": [
+   1,
+   "Body: watch present, no ID",
+   [
+    50,
+    58,
+    49,
+    48
+   ]
+  ],
+  "58": [
+   1,
+   "Passport matches victim",
+   []
+  ],
+  "59": [
+   3,
+   "First camera works",
+   []
+  ],
+  "60": [
+   3,
+   "Second camera does not record",
+   []
+  ],
+  "61": [
+   2,
+   "Watch fibres match suite carpet",
+   []
+  ],
+  "62": [
+   1,
+   "Hotel: one elevator camera",
+   [
+    63
+   ]
+  ],
+  "63": [
+   2,
+   "Footage: nothing; older footage may be recoverable",
+   [
+    64
+   ]
+  ],
+  "64": [
+   4,
+   "Recovered 6:30 footage: tall person in hoodie",
+   []
+  ],
+  "65": [
+   2,
+   "Contractor: heard man and woman in suite",
+   []
+  ],
+  "66": [
+   2,
+   "Card history: champagne, breakfast, watch",
+   [
+    67
+   ]
+  ],
+  "67": [
+   4,
+   "Watch-store video: Baringer buys watch ~5 pm",
+   []
+  ]
+ }
+}
